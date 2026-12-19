@@ -1,0 +1,63 @@
+THIRD-PARTY NOTICES AND ATTRIBUTION
+
+This project uses, adapts, or follows the architecture and design methodology
+of the following open-source projects, libraries, and filter lists:
+
+1. Browser architecture reference
+   - mylifeitsbest/axiom (https://github.com/mylifeitsbest/axiom)
+     License: MIT
+
+2. Windowing, WebView, and platform bindings
+   - tao (https://github.com/tauri-apps/tao)
+     License: Apache-2.0
+   - wry (https://github.com/tauri-apps/wry)
+     License: Apache-2.0 OR MIT
+   - wravery/webview2-rs (https://github.com/wravery/webview2-rs)
+     License: MIT
+   - microsoft/windows-rs (https://github.com/microsoft/windows-rs)
+     License: MIT OR Apache-2.0
+   - wasm-bindgen (https://github.com/wasm-bindgen/wasm-bindgen)
+     License: MIT OR Apache-2.0
+   - serde / serde_json
+     License: MIT OR Apache-2.0
+
+3. Planned / staged core libraries
+   - reqwest (https://github.com/seanmonstar/reqwest)
+     License: MIT OR Apache-2.0
+   - scraper (https://github.com/rust-scraper/scraper)
+     License: ISC
+   - open-rs (https://github.com/Byron/open-rs)
+     License: MIT
+   - keyring-rs (https://github.com/open-source-cooperative/keyring-rs)
+     License: MIT OR Apache-2.0
+
+4. Content blocking engine and filter lists (staged for Stage 4)
+   - brave/adblock-rust (https://github.com/brave/adblock-rust)
+     License: MPL-2.0
+   - brave/adblock-resources (https://github.com/brave/adblock-resources)
+     License: MPL-2.0
+   - brave/adblock-lists (https://github.com/brave/adblock-lists)
+     License: MPL-2.0
+   - EasyList / EasyPrivacy (https://github.com/easylist/easylist)
+     License: GPL-3 / CC BY-SA 3.0
+   - RU AdList (https://github.com/easylist/ruadlist)
+     License: CC BY 3.0
+   - Fanboy's Annoyance / Notifications Lists
+     License: CC BY 3.0
+   - uBlockOrigin/uAssets (https://github.com/uBlockOrigin/uAssets)
+     License: GPL-3
+
+5. DPI bypass engines (staged for Stage 5)
+   - Ave-Sergeev/Omoikane (https://github.com/Ave-Sergeev/Omoikane)
+     License: Apache-2.0
+   - PHPCraftdream/resocks5 (optional reference)
+     License: MIT OR Apache-2.0
+   - by-sonic/sonicdpi (optional feature "dpi-sonic")
+     License: MIT OR Apache-2.0
+   - basil00/WinDivert 2.2.2 (dynamically linked ONLY when built with feature "dpi-sonic")
+     License: LGPL-3 / GPL-2
+
+6. Design methodology and UI physics
+   - heydamir/unslop by Damir Sokolovsky (@heydamir)
+     License: CC-BY-4.0
+   - millkivey/apple-buttons (mechanics ported to Rust/WASM in crates/ui-wasm)
