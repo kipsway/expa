@@ -7,11 +7,15 @@ use wry::http::{Request, Response, StatusCode};
 const INDEX_HTML: &[u8] = include_bytes!("../ui/index.html");
 const THEME_CSS: &[u8] = include_bytes!("../ui/theme.css");
 
+include!(concat!(env!("OUT_DIR"), "/embedded_ui.rs"));
+
 /// CSP для внутренней оболочки `app://`: без сторонних скриптов, шрифтов и CDN.
 /// `'wasm-unsafe-eval'` разрешен только для загрузки локального модуля `ui_wasm_bg.wasm`.
 const UI_CSP: &str = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; font-src 'none'; connect-src 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
 
 /// Обработчик локальной схемы `app://` (аналог `axiom://` в Axiom).
+/// В релизном `expa.exe` все ресурсы (`index.html`, `theme.css`, `ui_wasm.js`, `ui_wasm_bg.wasm`)
+/// вшиты прямо в исполняемый файл.
 pub fn handle_protocol(request: &Request<Vec<u8>>) -> Response<Cow<'static, [u8]>> {
     let raw_path = request.uri().path();
     let path = raw_path.trim_start_matches('/');
@@ -32,8 +36,22 @@ pub fn handle_protocol(request: &Request<Vec<u8>>) -> Response<Cow<'static, [u8]
             "text/css; charset=utf-8",
             Cow::Borrowed(THEME_CSS),
         ),
-        "ui_wasm.js" => load_ui_file(path, "text/javascript; charset=utf-8"),
-        "ui_wasm_bg.wasm" => load_ui_file(path, "application/wasm"),
+        "ui_wasm.js" => match EMBEDDED_UI_WASM_JS {
+            Some(bytes) => asset_response(
+                StatusCode::OK,
+                "text/javascript; charset=utf-8",
+                Cow::Borrowed(bytes),
+            ),
+            None => load_ui_file(path, "text/javascript; charset=utf-8"),
+        },
+        "ui_wasm_bg.wasm" => match EMBEDDED_UI_WASM_BG {
+            Some(bytes) => asset_response(
+                StatusCode::OK,
+                "application/wasm",
+                Cow::Borrowed(bytes),
+            ),
+            None => load_ui_file(path, "application/wasm"),
+        },
         _ => text_response(StatusCode::NOT_FOUND, "Ресурс не найден"),
     }
 }
@@ -75,11 +93,7 @@ fn asset_response(
         .header(CACHE_CONTROL, "no-store")
         .header(CONTENT_SECURITY_POLICY, UI_CSP)
         .body(body)
-        .unwrap_or_else(|_| {
-            Response::new(Cow::Borrowed(
-                b"internal error" as &'static [u8],
-            ))
-        })
+        .unwrap_or_else(|_| Response::new(Cow::Borrowed(b"internal error" as &'static [u8])))
 }
 
 fn text_response(status: StatusCode, text: &str) -> Response<Cow<'static, [u8]>> {
