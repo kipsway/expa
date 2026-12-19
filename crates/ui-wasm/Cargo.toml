@@ -19,6 +19,7 @@ web-sys = { version = "0.3", features = [
     "Document",
     "DomRect",
     "DomStringMap",
+    "DomTokenList",
     "Element",
     "Event",
     "EventTarget",
@@ -34,5 +35,6 @@ web-sys = { version = "0.3", features = [
     "ScrollBehavior",
     "ScrollIntoViewOptions",
     "SubmitEvent",
+    "Text",
     "Window",
 ] }

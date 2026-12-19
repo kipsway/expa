@@ -249,5 +249,5 @@ pub fn attach_spring_button(window: &Window, el: HtmlElement) {
     };
 
     bind_release("pointerup", state.clone(), window.clone(), el.clone());
-    bind_release("pointercancel", state, window.clone(), el);
+    bind_release("pointercancel", state, window.clone(), el.clone());
 }
