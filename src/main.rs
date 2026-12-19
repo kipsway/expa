@@ -88,6 +88,7 @@ fn main() {
         let logical = initial_size.to_logical::<f64>(scale);
 
         WebViewBuilder::new()
+            .with_background_color((17, 17, 22, 255))
             .with_bounds(Rect {
                 position: wry::dpi::LogicalPosition::new(0.0, 0.0).into(),
                 size: wry::dpi::LogicalSize::new(logical.width, logical.height).into(),

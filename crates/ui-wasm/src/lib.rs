@@ -624,6 +624,7 @@ fn apply_server_event(doc: &Document, window: &Window, state: &Rc<RefCell<UiStat
             set_hidden(doc, "find-bar", !find_bar_open);
             render_tabs(doc, window, &tabs);
             render_bookmarks(doc, window, &bookmarks);
+            render_start_tiles(doc, window, &bookmarks);
             render_history(doc, window, &history);
             render_downloads(doc, &downloads);
             render_domain_whitelist(
@@ -688,6 +689,9 @@ fn apply_server_event(doc: &Document, window: &Window, state: &Rc<RefCell<UiStat
                 sel.set_value(&settings.cookie_preset);
             }
             if let Some(chk) = by_id::<HtmlInputElement>(doc, "chk-dark-sites") {
+                chk.set_checked(settings.dark_sites_enabled);
+            }
+            if let Some(chk) = by_id::<HtmlInputElement>(doc, "chk-dark-sites-settings") {
                 chk.set_checked(settings.dark_sites_enabled);
             }
             if let Some(sel) = by_id::<HtmlSelectElement>(doc, "sel-dpi-mode") {
@@ -839,6 +843,235 @@ fn bind_search_form(doc: &Document, window: &Window, form_id: &str, input_id: &s
     });
     let _ = form.add_event_listener_with_callback("submit", cb.as_ref().unchecked_ref());
     cb.forget();
+}
+
+fn update_clock(doc: &Document) {
+    let now = js_sys::Date::new_0();
+    let hh = now.get_hours();
+    let mm = now.get_minutes();
+    if let Some(el) = doc.get_element_by_id("clock") {
+        el.set_text_content(Some(&format!("{hh:02}:{mm:02}")));
+    }
+    if let Some(el) = doc.get_element_by_id("date") {
+        let days = [
+            "воскресенье",
+            "понедельник",
+            "вторник",
+            "среда",
+            "четверг",
+            "пятница",
+            "суббота",
+        ];
+        let months = [
+            "января",
+            "февраля",
+            "марта",
+            "апреля",
+            "мая",
+            "июня",
+            "июля",
+            "августа",
+            "сентября",
+            "октября",
+            "ноября",
+            "декабря",
+        ];
+        let wd = days.get(now.get_day() as usize).copied().unwrap_or("");
+        let m = months.get(now.get_month() as usize).copied().unwrap_or("");
+        let d = now.get_date();
+        el.set_text_content(Some(&format!("{wd}, {d} {m}")));
+    }
+}
+
+fn render_start_tiles(doc: &Document, window: &Window, items: &[BookmarkDto]) {
+    let Some(container) = doc.get_element_by_id("start-tiles") else {
+        return;
+    };
+    container.set_inner_html("");
+    for b in items.iter().take(6) {
+        if let Ok(btn) = doc.create_element("button") {
+            btn.set_class_name("tile");
+            let _ = btn.set_attribute("type", "button");
+            btn.set_text_content(Some(&b.title));
+            let url = b.url.clone();
+            let win_c = window.clone();
+            let cb = Closure::<dyn FnMut()>::new(move || {
+                post_ipc(&win_c, json!({ "type": "submit_input", "text": url }));
+            });
+            let _ = btn.add_event_listener_with_callback("click", cb.as_ref().unchecked_ref());
+            cb.forget();
+            let _ = container.append_child(&btn);
+        }
+    }
+}
+
+fn storage_set(window: &Window, key: &str, value: &str) {
+    if let Ok(ls) = js_sys::Reflect::get(window, &JsValue::from_str("localStorage")) {
+        if let Ok(f) = js_sys::Reflect::get(&ls, &JsValue::from_str("setItem")) {
+            if let Some(func) = f.dyn_ref::<js_sys::Function>() {
+                let _ = func.call2(&ls, &JsValue::from_str(key), &JsValue::from_str(value));
+            }
+        }
+    }
+}
+
+fn storage_get(window: &Window, key: &str) -> Option<String> {
+    let ls = js_sys::Reflect::get(window, &JsValue::from_str("localStorage")).ok()?;
+    let f = js_sys::Reflect::get(&ls, &JsValue::from_str("getItem")).ok()?;
+    let func = f.dyn_ref::<js_sys::Function>()?;
+    let val = func.call1(&ls, &JsValue::from_str(key)).ok()?;
+    val.as_string()
+}
+
+fn apply_theme(doc: &Document, theme: &str) {
+    if let Some(root) = doc.document_element() {
+        let _ = root.set_attribute("data-theme", theme);
+    }
+    if let Ok(cards) = doc.query_selector_all("[data-theme-pick]") {
+        for i in 0..cards.length() {
+            if let Some(node) = cards.item(i) {
+                if let Ok(el) = node.dyn_into::<Element>() {
+                    let active = el.get_attribute("data-theme-pick").as_deref() == Some(theme);
+                    let list = el.class_list();
+                    if active {
+                        let _ = list.add_1("is-active");
+                    } else {
+                        let _ = list.remove_1("is-active");
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn apply_accent(doc: &Document, color: &str) {
+    if let Some(root) = doc.document_element() {
+        if let Ok(html) = root.dyn_into::<HtmlElement>() {
+            let _ = html.style().set_property("--acc", color);
+        }
+    }
+    if let Ok(dots) = doc.query_selector_all("[data-acc-pick]") {
+        for i in 0..dots.length() {
+            if let Some(node) = dots.item(i) {
+                if let Ok(el) = node.dyn_into::<Element>() {
+                    let active = el.get_attribute("data-acc-pick").as_deref() == Some(color);
+                    let list = el.class_list();
+                    if active {
+                        let _ = list.add_1("is-active");
+                    } else {
+                        let _ = list.remove_1("is-active");
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn bind_settings_ui(doc: &Document, window: &Window) {
+    // Разделы левого меню настроек Axiom.
+    if let Ok(tabs) = doc.query_selector_all("[data-st-tab]") {
+        for i in 0..tabs.length() {
+            if let Some(node) = tabs.item(i) {
+                if let Ok(el) = node.dyn_into::<Element>() {
+                    let key = el
+                        .get_attribute("data-st-tab")
+                        .unwrap_or_else(|| "appearance".to_string());
+                    let doc_c = doc.clone();
+                    let cb = Closure::<dyn FnMut()>::new(move || {
+                        let (title, sub) = match key.as_str() {
+                            "ai" => ("Поиск и ИИ", "Настройки OpenAI-совместимого API (BYOK) и резервов."),
+                            "shield" => ("Защита и DPI", "Параметры блокировки рекламы, куки и Omoikane."),
+                            "memory" => ("Память и вкладки", "Раскладка панели вкладок и выгрузка по простою."),
+                            "data" => ("Данные", "Локальные закладки, история и загрузки."),
+                            _ => ("Внешний вид", "Тема, цвета и раскладка. Всё меняется сразу."),
+                        };
+                        if let Some(t) = doc_c.get_element_by_id("st-title") {
+                            t.set_text_content(Some(title));
+                        }
+                        if let Some(s) = doc_c.get_element_by_id("st-sub") {
+                            s.set_text_content(Some(sub));
+                        }
+                        if let Ok(all_tabs) = doc_c.query_selector_all("[data-st-tab]") {
+                            for j in 0..all_tabs.length() {
+                                if let Some(n) = all_tabs.item(j) {
+                                    if let Ok(te) = n.dyn_into::<Element>() {
+                                        let act = te.get_attribute("data-st-tab").as_deref() == Some(key.as_str());
+                                        let list = te.class_list();
+                                        if act { let _ = list.add_1("is-active"); } else { let _ = list.remove_1("is-active"); }
+                                    }
+                                }
+                            }
+                        }
+                        if let Ok(panels) = doc_c.query_selector_all("[data-st-panel]") {
+                            for j in 0..panels.length() {
+                                if let Some(n) = panels.item(j) {
+                                    if let Ok(pe) = n.dyn_into::<Element>() {
+                                        let show = pe.get_attribute("data-st-panel").as_deref() == Some(key.as_str());
+                                        let _ = if show {
+                                            pe.remove_attribute("hidden")
+                                        } else {
+                                            pe.set_attribute("hidden", "")
+                                        };
+                                    }
+                                }
+                            }
+                        }
+                    });
+                    let _ = el.add_event_listener_with_callback("click", cb.as_ref().unchecked_ref());
+                    cb.forget();
+                }
+            }
+        }
+    }
+
+    // Темы Axiom.
+    if let Ok(cards) = doc.query_selector_all("[data-theme-pick]") {
+        for i in 0..cards.length() {
+            if let Some(node) = cards.item(i) {
+                if let Ok(el) = node.dyn_into::<Element>() {
+                    let theme = el
+                        .get_attribute("data-theme-pick")
+                        .unwrap_or_else(|| "graphite".to_string());
+                    let doc_c = doc.clone();
+                    let win_c = window.clone();
+                    let cb = Closure::<dyn FnMut()>::new(move || {
+                        apply_theme(&doc_c, &theme);
+                        storage_set(&win_c, "expa_theme", &theme);
+                    });
+                    let _ = el.add_event_listener_with_callback("click", cb.as_ref().unchecked_ref());
+                    cb.forget();
+                }
+            }
+        }
+    }
+
+    // Акцентные цвета.
+    if let Ok(dots) = doc.query_selector_all("[data-acc-pick]") {
+        for i in 0..dots.length() {
+            if let Some(node) = dots.item(i) {
+                if let Ok(el) = node.dyn_into::<Element>() {
+                    let color = el
+                        .get_attribute("data-acc-pick")
+                        .unwrap_or_else(|| "#8b9cff".to_string());
+                    let doc_c = doc.clone();
+                    let win_c = window.clone();
+                    let cb = Closure::<dyn FnMut()>::new(move || {
+                        apply_accent(&doc_c, &color);
+                        storage_set(&win_c, "expa_accent", &color);
+                    });
+                    let _ = el.add_event_listener_with_callback("click", cb.as_ref().unchecked_ref());
+                    cb.forget();
+                }
+            }
+        }
+    }
+
+    if let Some(saved_theme) = storage_get(window, "expa_theme") {
+        apply_theme(doc, &saved_theme);
+    }
+    if let Some(saved_acc) = storage_get(window, "expa_accent") {
+        apply_accent(doc, &saved_acc);
+    }
 }
 
 fn bind_resizer(doc: &Document, window: &Window, state: Rc<RefCell<UiState>>) {
@@ -1001,6 +1234,18 @@ fn bind_hotkeys(doc: &Document, window: &Window, state: Rc<RefCell<UiState>>) {
         } else if key == "F5" {
             ev.prevent_default();
             post_ipc(&win_c, json!({ "type": "reload_active" }));
+        } else if key == "Escape" {
+            set_hidden(&doc_c, "settings-drawer", true);
+            set_hidden(&doc_c, "shield-popover", true);
+            let mut st = state.borrow_mut();
+            if st.settings_open {
+                st.settings_open = false;
+                post_ipc(&win_c, json!({ "type": "toggle_settings", "open": false }));
+            }
+            if st.shield_open {
+                st.shield_open = false;
+                post_ipc(&win_c, json!({ "type": "toggle_shield_popover", "open": false }));
+            }
         }
     });
     let _ = doc.add_event_listener_with_callback("keydown", cb.as_ref().unchecked_ref());
@@ -1437,6 +1682,19 @@ pub fn start() {
 
     bind_resizer(&doc, &window, state);
     bind_swipe_segment(&doc);
+    bind_settings_ui(&doc, &window);
+    update_clock(&doc);
+
+    // Синхронизируем дубль переключателя темного режима в настройках.
+    {
+        let doc_c = doc.clone();
+        let win_c = window.clone();
+        on_change(&doc, "chk-dark-sites-settings", move || {
+            if let Some(chk) = by_id::<HtmlInputElement>(&doc_c, "chk-dark-sites-settings") {
+                post_ipc(&win_c, json!({ "type": "update_dark_sites", "enabled": chk.checked() }));
+            }
+        });
+    }
 
     post_ipc(&window, json!({ "type": "ui_ready" }));
 }

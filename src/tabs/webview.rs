@@ -10,9 +10,9 @@ use wry::{
     NewWindowFeatures, NewWindowResponse, PageLoadEvent, Rect, WebView, WebViewBuilder,
 };
 
-/// Высота верхней панели (46 px), компактной строки вкладок (30 px) и ширина боковой панели (200 px).
-pub const TOPBAR_HEIGHT_PX: f64 = 46.0;
-pub const TABBAR_HEIGHT_PX: f64 = 30.0;
+/// Геометрия в стиле Axiom: единая панель 42 px, внешний отступ 6 px, боковая панель вкладок 200 px.
+pub const TOPBAR_HEIGHT_PX: f64 = 42.0;
+pub const OUTER_GAP_PX: f64 = 6.0;
 pub const VERTICAL_TABBAR_WIDTH_PX: f64 = 200.0;
 pub const FIND_BAR_HEIGHT_PX: f64 = 38.0;
 
@@ -316,19 +316,18 @@ pub fn compute_content_bounds(window: &Window, show_find_bar: bool, vertical_tab
     let scale = window.scale_factor();
     let logical = window.inner_size().to_logical::<f64>(scale);
     let left_offset = if vertical_tabs {
-        VERTICAL_TABBAR_WIDTH_PX
+        VERTICAL_TABBAR_WIDTH_PX + OUTER_GAP_PX
     } else {
-        0.0
+        OUTER_GAP_PX
     };
     let top_offset = TOPBAR_HEIGHT_PX
-        + if vertical_tabs { 0.0 } else { TABBAR_HEIGHT_PX }
         + if show_find_bar {
             FIND_BAR_HEIGHT_PX
         } else {
             0.0
         };
-    let width = (logical.width - left_offset).max(1.0);
-    let height = (logical.height - top_offset).max(1.0);
+    let width = (logical.width - left_offset - OUTER_GAP_PX).max(1.0);
+    let height = (logical.height - top_offset - OUTER_GAP_PX).max(1.0);
 
     Rect {
         position: LogicalPosition::new(left_offset, top_offset).into(),

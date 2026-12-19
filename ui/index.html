@@ -1,93 +1,72 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" data-mode="dark" data-theme="graphite">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>expa</title>
   <link rel="stylesheet" href="./theme.css">
 </head>
-<body data-view="start">
-  <header class="topbar" id="topbar" aria-label="Панель браузера">
-    <div class="nav-group">
-      <button type="button" class="icon-btn" id="btn-back" aria-label="Назад" title="Назад">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M10 3L5 8l5 5"/>
-        </svg>
+<body data-view="start" data-ai-open="true" data-settings-tab="appearance">
+<div id="app" class="app">
+  <!-- Единая верхняя панель в стиле Axiom (42px) -->
+  <header class="bar" id="topbar" aria-label="Панель браузера">
+    <div class="nav" id="nav">
+      <button type="button" class="ib" id="btn-back" title="Назад" aria-label="Назад">
+        <svg class="i" viewBox="0 0 16 16"><path d="M10 3.5L5.5 8 10 12.5"/></svg>
       </button>
-      <button type="button" class="icon-btn" id="btn-forward" aria-label="Вперед" title="Вперед">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M6 3l5 5-5 5"/>
-        </svg>
+      <button type="button" class="ib" id="btn-forward" title="Вперед" aria-label="Вперед">
+        <svg class="i" viewBox="0 0 16 16"><path d="M6 3.5L10.5 8 6 12.5"/></svg>
       </button>
-      <button type="button" class="icon-btn" id="btn-reload" aria-label="Обновить" title="Обновить">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M13 8a5 5 0 1 1-1.5-3.6"/>
-          <path d="M13 2.5v3h-3"/>
-        </svg>
+      <button type="button" class="ib" id="btn-reload" title="Обновить (F5)" aria-label="Обновить">
+        <svg class="i" viewBox="0 0 16 16"><path d="M12.8 8a4.8 4.8 0 1 1-1.4-3.4"/><path d="M12.8 2.8v2.8H10"/></svg>
       </button>
-      <button type="button" class="icon-btn" id="btn-home" aria-label="Домой" title="Домой">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M2.5 7.5L8 3l5.5 4.5"/>
-          <path d="M4.5 7v6h7V7"/>
-        </svg>
+      <button type="button" class="ib" id="btn-home" title="Новая вкладка" aria-label="Домой">
+        <svg class="i" viewBox="0 0 16 16"><path d="M2.8 7.5L8 3l5.2 4.5"/><path d="M4.6 7v5.8h6.8V7"/></svg>
       </button>
     </div>
 
-    <form class="address-form" id="top-search-form" autocomplete="off">
+    <div class="tabs" id="tabbar" aria-label="Открытые вкладки">
+      <div class="tablist" id="tab-list" role="tablist"></div>
+      <button type="button" class="ib nt-btn" id="btn-new-tab" title="Новая вкладка (Ctrl+T)" aria-label="Новая вкладка">
+        <svg class="i" viewBox="0 0 16 16"><path d="M8 3.2v9.6"/><path d="M3.2 8h9.6"/></svg>
+        <span class="nt-label">Новая вкладка</span>
+      </button>
+    </div>
+
+    <form class="omni" id="top-search-form" autocomplete="off">
+      <span class="omni-ic" aria-hidden="true">
+        <svg class="i" viewBox="0 0 16 16"><rect x="3.5" y="7" width="9" height="6.2" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>
+      </span>
       <input
         id="top-input"
-        class="address-input"
+        class="omni-input"
         type="text"
-        placeholder="Поиск или адрес сайта (!g Google, !y Яндекс)"
-        aria-label="Адресная строка или поиск"
         spellcheck="false"
+        placeholder="Поиск или адрес (!g Google, !y Яндекс)"
+        aria-label="Адресная строка"
       >
+      <button type="button" class="ib sm" id="btn-bookmark" title="Добавить в закладки" aria-label="В закладки">
+        <svg class="i" viewBox="0 0 16 16"><path d="M8 2.5l1.6 3.3 3.6.5-2.6 2.5.6 3.6L8 10.7l-3.2 1.7.6-3.6-2.6-2.5 3.6-.5z"/></svg>
+      </button>
+      <button type="button" class="ib sm" id="btn-mute" title="Звук вкладки" aria-label="Звук вкладки">
+        <svg class="i" viewBox="0 0 16 16"><path d="M3.2 6h2.3L9 3.2v9.6L5.5 10H3.2z"/><path d="M11.3 6.2a2.6 2.6 0 0 1 0 3.6"/></svg>
+      </button>
+      <button type="button" class="ib sm" id="btn-print" title="Печать" aria-label="Печать">
+        <svg class="i" viewBox="0 0 16 16"><path d="M4.2 6V2.8h7.6V6"/><rect x="2.6" y="6" width="10.8" height="4.8" rx="1"/><path d="M4.6 9.6h6.8v3.6H4.6z"/></svg>
+      </button>
     </form>
 
-    <div class="status-group">
-      <button type="button" class="icon-btn" id="btn-bookmark" aria-label="Добавить в закладки" title="В закладки">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M4 2.5h8v11l-4-2.5-4 2.5v-11z"/>
-        </svg>
-      </button>
-      <button type="button" class="icon-btn" id="btn-mute" aria-label="Звук вкладки" title="Звук вкладки">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 6h2.5L9 3v10l-3.5-3H3V6z"/>
-          <path d="M11.5 6a3 3 0 0 1 0 4"/>
-        </svg>
-      </button>
-      <button type="button" class="icon-btn" id="btn-print" aria-label="Печать" title="Печать">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M4 6V2.5h8V6"/>
-          <rect x="2.5" y="6" width="11" height="5" rx="1"/>
-          <path d="M4.5 9.5h7v4h-7z"/>
-        </svg>
-      </button>
-      <button type="button" class="icon-btn shield-btn" id="btn-shield" aria-label="Защита и обход DPI" aria-expanded="false">
+    <div class="acts" id="acts">
+      <button type="button" class="ib shield-btn" id="btn-shield" title="Защита и обход DPI" aria-label="Защита и обход DPI" aria-expanded="false">
         <span class="status-dot" id="shield-dot" data-active="true"></span>
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M8 2l5 2v4c0 3.2-2.1 5.3-5 6-2.9-.7-5-2.8-5-6V4l5-2z"/>
-        </svg>
+        <svg class="i" viewBox="0 0 16 16"><path d="M8 2l5 2v3.8c0 3.2-2.1 5.3-5 6.2-2.9-.9-5-3-5-6.2V4l5-2z"/></svg>
       </button>
-      <button type="button" class="icon-btn" id="btn-settings" aria-label="Настройки" aria-expanded="false">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M2.5 4h11"/>
-          <path d="M2.5 8h11"/>
-          <path d="M2.5 12h11"/>
-        </svg>
+      <button type="button" class="ib" id="btn-settings" title="Настройки" aria-label="Настройки" aria-expanded="false">
+        <svg class="i" viewBox="0 0 16 16"><path d="M2.5 4.5h11"/><path d="M2.5 8h11"/><path d="M2.5 11.5h11"/><circle cx="5.5" cy="4.5" r="1.4" fill="var(--bg)"/><circle cx="10.5" cy="8" r="1.4" fill="var(--bg)"/><circle cx="6.5" cy="11.5" r="1.4" fill="var(--bg)"/></svg>
       </button>
     </div>
   </header>
-
-  <nav class="tabbar" id="tabbar" aria-label="Открытые вкладки">
-    <div class="tab-list" id="tab-list"></div>
-    <button type="button" class="icon-btn tab-add-btn" id="btn-new-tab" aria-label="Новая вкладка" title="Новая вкладка (Ctrl+T)">
-      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
-        <path d="M8 3v10"/>
-        <path d="M3 8h10"/>
-      </svg>
-    </button>
-  </nav>
 
   <div class="find-bar" id="find-bar" hidden>
     <input id="find-input" class="text-input find-input" type="text" placeholder="Поиск по странице (Ctrl+F)" aria-label="Поиск по странице">
@@ -96,161 +75,360 @@
     <button type="button" class="flat-btn" id="btn-find-close">Закрыть</button>
   </div>
 
-  <main class="viewport" id="viewport">
-    <!-- Пустой стартовый экран -->
-    <section class="start-screen" id="start-screen" aria-label="Стартовый экран">
-      <div class="start-corner">
-        <button type="button" class="icon-btn shield-btn" id="start-btn-shield" aria-label="Защита и обход DPI">
-          <span class="status-dot" id="start-shield-dot" data-active="true"></span>
-          <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M8 2l5 2v4c0 3.2-2.1 5.3-5 6-2.9-.7-5-2.8-5-6V4l5-2z"/>
-          </svg>
-        </button>
-        <button type="button" class="icon-btn" id="start-btn-settings" aria-label="Настройки">
-          <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M2.5 4h11"/>
-            <path d="M2.5 8h11"/>
-            <path d="M2.5 12h11"/>
-          </svg>
-        </button>
-      </div>
-
-      <div class="start-center">
-        <form class="start-form" id="start-search-form" autocomplete="off">
-          <input
-            id="start-input"
-            class="start-input"
-            type="text"
-            placeholder="Введите запрос или адрес"
-            aria-label="Поиск или адрес"
-            spellcheck="false"
-            autofocus
-          >
-          <button type="submit" class="apple-btn" id="start-submit-btn">Найти</button>
-        </form>
-        <p class="start-hint">!g запрос для Google в Chrome, !y запрос для Яндекса</p>
-      </div>
-    </section>
-
-    <!-- Режим 50/50 на ПК и свайп-слайды на узком окне / Android -->
-    <section class="split-workspace" id="split-workspace" aria-label="Поиск и ИИ">
-      <div class="mobile-segment-wrap">
-        <div class="segmented" role="tablist" aria-label="Переключение панелей">
-          <button type="button" class="segment-btn is-active" id="seg-search" role="tab" aria-selected="true">Поиск</button>
-          <button type="button" class="segment-btn" id="seg-ai" role="tab" aria-selected="false">ИИ</button>
+  <!-- Основная область: скругленная карточка контента как в Axiom -->
+  <main class="main" id="main">
+    <section class="content" id="content">
+      <!-- Новая вкладка / стартовый экран в стиле Axiom -->
+      <section class="newtab" id="start-screen" aria-label="Новая вкладка">
+        <div class="nt-bg" aria-hidden="true"><i class="nt-glow"></i></div>
+        <div class="nt-corner">
+          <button type="button" class="ib shield-btn" id="start-btn-shield" title="Защита и обход DPI" aria-label="Защита и обход DPI">
+            <span class="status-dot" id="start-shield-dot" data-active="true"></span>
+            <svg class="i" viewBox="0 0 16 16"><path d="M8 2l5 2v3.8c0 3.2-2.1 5.3-5 6.2-2.9-.9-5-3-5-6.2V4l5-2z"/></svg>
+          </button>
+          <button type="button" class="ib" id="start-btn-settings" title="Настройки" aria-label="Настройки">
+            <svg class="i" viewBox="0 0 16 16"><path d="M2.5 4.5h11"/><path d="M2.5 8h11"/><path d="M2.5 11.5h11"/><circle cx="5.5" cy="4.5" r="1.4" fill="var(--pg)"/><circle cx="10.5" cy="8" r="1.4" fill="var(--pg)"/><circle cx="6.5" cy="11.5" r="1.4" fill="var(--pg)"/></svg>
+          </button>
         </div>
-      </div>
 
-      <div class="panes-track" id="panes-track">
-        <div class="pane pane-search" id="pane-search">
-          <nav class="search-tabs" aria-label="Категории поиска">
-            <button type="button" class="tab-btn is-active" data-tab="all">Всё</button>
-            <button type="button" class="tab-btn" data-tab="images">Картинки</button>
-            <button type="button" class="tab-btn" data-tab="videos">Видео</button>
-            <button type="button" class="tab-btn" data-tab="news">Новости</button>
-          </nav>
+        <div class="nt-main">
+          <div class="nt-brand">
+            <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+              <rect width="40" height="40" rx="10" fill="var(--s2)"/>
+              <path d="M12 28L20 11l8 17" fill="none" stroke="var(--acc)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="20" cy="24.5" r="2.2" fill="var(--t1)"/>
+            </svg>
+            <div class="clock" id="clock">15:40</div>
+            <div class="date" id="date">expa</div>
+          </div>
 
-          <div class="pane-scroll" id="search-results">
-            <div class="skeleton-stack" id="search-skeleton" hidden>
-              <div class="skeleton-card">
-                <div class="skeleton-line w-40"></div>
-                <div class="skeleton-line w-85"></div>
-                <div class="skeleton-line w-70"></div>
+          <form class="nt-search-wrap" id="start-search-form" autocomplete="off">
+            <div class="nt-search">
+              <svg class="i" viewBox="0 0 16 16"><circle cx="7.2" cy="7.2" r="4.3"/><path d="M10.5 10.5l3 3"/></svg>
+              <input
+                id="start-input"
+                type="text"
+                spellcheck="false"
+                placeholder="Поиск или адрес"
+                aria-label="Поиск или адрес"
+                autofocus
+              >
+            </div>
+            <button type="submit" class="apple-btn" id="start-submit-btn">Найти</button>
+          </form>
+
+          <div class="tiles" id="start-tiles"></div>
+          <p class="nt-hint">!g запрос для Google в Chrome, !y запрос для Яндекса</p>
+        </div>
+      </section>
+
+      <!-- Сплит 50/50: Поиск + ИИ (и свайп на узком окне) -->
+      <section class="split-workspace" id="split-workspace" aria-label="Поиск и ИИ">
+        <div class="mobile-segment-wrap">
+          <div class="segmented" role="tablist" aria-label="Переключение панелей">
+            <button type="button" class="segment-btn is-active" id="seg-search" role="tab" aria-selected="true">Поиск</button>
+            <button type="button" class="segment-btn" id="seg-ai" role="tab" aria-selected="false">ИИ</button>
+          </div>
+        </div>
+
+        <div class="panes-track" id="panes-track">
+          <div class="pane pane-search" id="pane-search">
+            <nav class="search-tabs" aria-label="Категории поиска">
+              <button type="button" class="tab-btn is-active" data-tab="all">Всё</button>
+              <button type="button" class="tab-btn" data-tab="images">Картинки</button>
+              <button type="button" class="tab-btn" data-tab="videos">Видео</button>
+              <button type="button" class="tab-btn" data-tab="news">Новости</button>
+            </nav>
+
+            <div class="pane-scroll" id="search-results">
+              <div class="skeleton-stack" id="search-skeleton" hidden>
+                <div class="skeleton-card"><div class="skeleton-line w-40"></div><div class="skeleton-line w-85"></div><div class="skeleton-line w-70"></div></div>
+                <div class="skeleton-card"><div class="skeleton-line w-35"></div><div class="skeleton-line w-90"></div><div class="skeleton-line w-60"></div></div>
+                <div class="skeleton-card"><div class="skeleton-line w-45"></div><div class="skeleton-line w-80"></div><div class="skeleton-line w-65"></div></div>
               </div>
-              <div class="skeleton-card">
-                <div class="skeleton-line w-35"></div>
+
+              <div class="results-list" id="search-results-list"></div>
+
+              <div class="fallback-card" id="search-empty-card" hidden>
+                <p class="card-title" id="search-query-label">Запрос принят</p>
+                <p class="card-muted" id="search-fallback-reason">DuckDuckGo временно ограничил выдачу. Используйте внешний браузер.</p>
+                <div class="fallback-actions">
+                  <button type="button" class="flat-btn" id="btn-fallback-chrome">Открыть в Chrome (Google)</button>
+                  <button type="button" class="flat-btn" id="btn-fallback-yandex">Открыть в Яндексе</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div
+            class="resizer"
+            id="split-resizer"
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Изменить ширину панелей. Двойной клик сворачивает ИИ."
+            tabindex="0"
+          ></div>
+
+          <aside class="pane pane-ai" id="pane-ai" aria-label="Ответ ИИ">
+            <div class="ai-head">
+              <span class="ai-title">ИИ</span>
+              <span class="pdot" id="ai-pdot"></span>
+              <span class="grow"></span>
+              <div class="ai-header-actions">
+                <button type="button" class="flat-btn" id="btn-copy-ai">Копировать</button>
+                <button type="button" class="flat-btn" id="btn-summarize">Кратко по странице</button>
+              </div>
+            </div>
+
+            <div class="pane-scroll" id="ai-content">
+              <div class="skeleton-stack" id="ai-skeleton" hidden>
                 <div class="skeleton-line w-90"></div>
+                <div class="skeleton-line w-85"></div>
+                <div class="skeleton-line w-75"></div>
                 <div class="skeleton-line w-60"></div>
               </div>
-              <div class="skeleton-card">
-                <div class="skeleton-line w-45"></div>
-                <div class="skeleton-line w-80"></div>
-                <div class="skeleton-line w-65"></div>
+              <div class="ai-output" id="ai-output"></div>
+              <div class="fallback-card" id="ai-error-card" hidden>
+                <p class="card-muted" id="ai-status-text"></p>
+                <div class="fallback-actions">
+                  <button type="button" class="flat-btn" id="btn-ai-open-settings">Открыть настройки ИИ</button>
+                  <button type="button" class="flat-btn" id="btn-ai-retry">Повторить</button>
+                </div>
               </div>
             </div>
 
-            <div class="results-list" id="search-results-list"></div>
+            <form class="ai-followup-form" id="ai-followup-form" autocomplete="off">
+              <input id="ai-followup-input" class="text-input" type="text" placeholder="Уточнить по текущему поиску" aria-label="Уточнение к ИИ">
+              <button type="submit" class="flat-btn">Отправить</button>
+            </form>
+          </aside>
+        </div>
 
-            <div class="fallback-card" id="search-empty-card" hidden>
-              <p class="card-title" id="search-query-label">Запрос принят</p>
-              <p class="card-muted" id="search-fallback-reason">DuckDuckGo временно ограничил выдачу. Используйте внешний браузер.</p>
-              <div class="fallback-actions">
-                <button type="button" class="flat-btn" id="btn-fallback-chrome">Открыть в Chrome (Google)</button>
-                <button type="button" class="flat-btn" id="btn-fallback-yandex">Открыть в Яндексе</button>
-              </div>
-            </div>
+        <form class="mobile-bottom-bar" id="mobile-search-form" autocomplete="off">
+          <input id="mobile-input" class="omni-input" type="text" placeholder="Поиск или адрес" aria-label="Строка поиска">
+          <button type="submit" class="apple-btn apple-btn-compact">Искать</button>
+        </form>
+      </section>
+
+      <!-- Подложка под дочерний WebView2 -->
+      <section class="web-shell" id="web-shell" aria-label="Загрузка страницы">
+        <div class="skeleton-stack web-skeleton" id="web-skeleton">
+          <div class="skeleton-line w-35"></div>
+          <div class="skeleton-line w-90"></div>
+          <div class="skeleton-line w-80"></div>
+          <div class="skeleton-line w-70"></div>
+        </div>
+        <p class="card-muted" id="web-url-label"></p>
+      </section>
+    </section>
+
+    <!-- Полноразмерное окно настроек 1 в 1 как Axiom (левое меню + правая область с темами) -->
+    <section class="sheet" id="settings-drawer" role="dialog" aria-label="Настройки expa" hidden>
+      <aside class="st-side">
+        <div class="st-brand">
+          <svg class="brand-mark sm" viewBox="0 0 40 40" aria-hidden="true">
+            <rect width="40" height="40" rx="10" fill="var(--s2)"/>
+            <path d="M12 28L20 11l8 17" fill="none" stroke="var(--acc)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="20" cy="24.5" r="2.2" fill="var(--t1)"/>
+          </svg>
+          <div>
+            <div class="st-brand-t">Настройки</div>
+            <div class="st-brand-s">expa</div>
           </div>
         </div>
 
-        <div
-          class="split-resizer"
-          id="split-resizer"
-          role="separator"
-          aria-orientation="vertical"
-          aria-label="Изменить ширину панелей. Двойной клик сворачивает ИИ."
-          tabindex="0"
-        ></div>
+        <nav class="st-nav" aria-label="Разделы настроек">
+          <button type="button" class="st-tab is-active" data-st-tab="appearance">Внешний вид</button>
+          <button type="button" class="st-tab" data-st-tab="ai">Поиск и ИИ</button>
+          <button type="button" class="st-tab" data-st-tab="shield">Защита и DPI</button>
+          <button type="button" class="st-tab" data-st-tab="memory">Память и вкладки</button>
+          <button type="button" class="st-tab" data-st-tab="data">Данные</button>
+        </nav>
 
-        <aside class="pane pane-ai" id="pane-ai" aria-label="Ответ ИИ">
-          <div class="ai-header">
-            <span class="ai-title">Ответ ИИ</span>
-            <div class="ai-header-actions">
-              <button type="button" class="flat-btn" id="btn-copy-ai">Копировать</button>
-              <button type="button" class="flat-btn" id="btn-summarize">Кратко по открытой странице</button>
-            </div>
+        <div class="st-foot">
+          <kbd>Esc</kbd> закрыть
+        </div>
+      </aside>
+
+      <div class="st-body">
+        <div class="st-head">
+          <div>
+            <h1 class="st-title" id="st-title">Внешний вид</h1>
+            <p class="st-sub" id="st-sub">Тема, цвета и раскладка. Всё меняется сразу.</p>
           </div>
+          <button type="button" class="ib" id="btn-close-settings" title="Закрыть" aria-label="Закрыть настройки">
+            <svg class="i" viewBox="0 0 16 16"><path d="M4 4l8 8"/><path d="M12 4l-8 8"/></svg>
+          </button>
+        </div>
 
-          <div class="pane-scroll" id="ai-content">
-            <div class="skeleton-stack" id="ai-skeleton" hidden>
-              <div class="skeleton-line w-90"></div>
-              <div class="skeleton-line w-85"></div>
-              <div class="skeleton-line w-75"></div>
-              <div class="skeleton-line w-60"></div>
-            </div>
-            <div class="ai-output" id="ai-output"></div>
-            <div class="fallback-card" id="ai-error-card" hidden>
-              <p class="card-muted" id="ai-status-text"></p>
-              <div class="fallback-actions">
-                <button type="button" class="flat-btn" id="btn-ai-open-settings">Открыть настройки ИИ</button>
-                <button type="button" class="flat-btn" id="btn-ai-retry">Повторить</button>
+        <div class="st-scroll">
+          <!-- Внешний вид (Темы Axiom) -->
+          <div class="st-panel" data-st-panel="appearance">
+            <div class="st-preview" aria-hidden="true">
+              <div class="st-pv-bar"><i class="pv-pill"></i><i class="pv-omni"></i><i class="pv-dot"></i></div>
+              <div class="st-pv-main">
+                <div class="st-pv-page"><i class="pv-line acc"></i><i class="pv-line"></i><i class="pv-line short"></i></div>
+                <div class="st-pv-ai"><i class="pv-line"></i><i class="pv-line short"></i></div>
               </div>
             </div>
+
+            <div class="st-group-label">ТЕМЫ</div>
+            <div class="theme-grid">
+              <button type="button" class="theme-card is-active" data-theme-pick="graphite">
+                <span class="tc-swatch tc-graphite"><i></i><b></b></span>
+                <span class="tc-name">Графит</span>
+              </button>
+              <button type="button" class="theme-card" data-theme-pick="paper">
+                <span class="tc-swatch tc-paper"><i></i><b></b></span>
+                <span class="tc-name">Бумага</span>
+              </button>
+              <button type="button" class="theme-card" data-theme-pick="moss">
+                <span class="tc-swatch tc-moss"><i></i><b></b></span>
+                <span class="tc-name">Мох</span>
+              </button>
+              <button type="button" class="theme-card" data-theme-pick="sand">
+                <span class="tc-swatch tc-sand"><i></i><b></b></span>
+                <span class="tc-name">Песок</span>
+              </button>
+              <button type="button" class="theme-card" data-theme-pick="void">
+                <span class="tc-swatch tc-void"><i></i><b></b></span>
+                <span class="tc-name">Пустота</span>
+              </button>
+              <button type="button" class="theme-card" data-theme-pick="dusk">
+                <span class="tc-swatch tc-dusk"><i></i><b></b></span>
+                <span class="tc-name">Сумерки</span>
+              </button>
+            </div>
+
+            <div class="st-group-label">ЦВЕТ</div>
+            <div class="st-card">
+              <div class="st-row">
+                <div>
+                  <div class="st-row-t">Акцент</div>
+                  <div class="st-row-s">Кнопки, ссылки, выделение</div>
+                </div>
+                <div class="acc-dots">
+                  <button type="button" class="acc-dot is-active" data-acc-pick="#8b9cff" style="--sw:#8b9cff" aria-label="Индиго"></button>
+                  <button type="button" class="acc-dot" data-acc-pick="#2f74e6" style="--sw:#2f74e6" aria-label="Синий"></button>
+                  <button type="button" class="acc-dot" data-acc-pick="#6ec48c" style="--sw:#6ec48c" aria-label="Зеленый"></button>
+                  <button type="button" class="acc-dot" data-acc-pick="#cf6a52" style="--sw:#cf6a52" aria-label="Терракота"></button>
+                  <button type="button" class="acc-dot" data-acc-pick="#e5a638" style="--sw:#e5a638" aria-label="Янтарь"></button>
+                  <button type="button" class="acc-dot" data-acc-pick="#e67aa3" style="--sw:#e67aa3" aria-label="Розовый"></button>
+                  <button type="button" class="acc-dot" data-acc-pick="#f2f4f7" style="--sw:#f2f4f7" aria-label="Белый"></button>
+                </div>
+              </div>
+              <label class="st-row">
+                <div>
+                  <div class="st-row-t">Тёмный режим сайтов</div>
+                  <div class="st-row-s">Мягкое затемнение светлых страниц</div>
+                </div>
+                <input type="checkbox" id="chk-dark-sites-settings">
+              </label>
+            </div>
           </div>
 
-          <form class="ai-followup-form" id="ai-followup-form" autocomplete="off">
-            <input
-              id="ai-followup-input"
-              class="text-input"
-              type="text"
-              placeholder="Уточнить по текущему поиску"
-              aria-label="Уточнение к ИИ"
-            >
-            <button type="submit" class="flat-btn">Отправить</button>
-          </form>
-        </aside>
-      </div>
+          <!-- Поиск и ИИ -->
+          <div class="st-panel" data-st-panel="ai" hidden>
+            <div class="st-group-label">ИИ-ПАНЕЛЬ (BYOK)</div>
+            <div class="st-card">
+              <label class="field-col">
+                <span>Base URL</span>
+                <input id="inp-ai-base-url" class="text-input" type="url" placeholder="https://api.openai.com/v1">
+              </label>
+              <label class="field-col">
+                <span>Model ID</span>
+                <input id="inp-ai-model-id" class="text-input" type="text" placeholder="Укажите модель">
+              </label>
+              <label class="toggle-row">
+                <span>Передавать сниппеты поиска в контекст</span>
+                <input type="checkbox" id="chk-ai-snippets" checked>
+              </label>
+              <div class="fallback-actions">
+                <button type="button" class="apple-btn apple-btn-compact" id="btn-save-ai">Сохранить настройки ИИ</button>
+              </div>
+              <div class="st-sep"></div>
+              <label class="field-col">
+                <span>API-ключ (только Windows Credential Manager)</span>
+                <input id="inp-ai-api-key" class="text-input" type="password" placeholder="Введите новый ключ" autocomplete="off">
+              </label>
+              <div class="fallback-actions">
+                <button type="button" class="flat-btn" id="btn-save-api-key">Сохранить ключ</button>
+                <button type="button" class="flat-btn" id="btn-delete-api-key">Удалить ключ</button>
+              </div>
+              <p class="popover-note" id="ai-key-status">Статус ключа: не задан.</p>
+            </div>
 
-      <form class="mobile-bottom-bar" id="mobile-search-form" autocomplete="off">
-        <input
-          id="mobile-input"
-          class="address-input"
-          type="text"
-          placeholder="Поиск или адрес"
-          aria-label="Строка поиска"
-        >
-        <button type="submit" class="apple-btn apple-btn-compact">Искать</button>
-      </form>
-    </section>
+            <div class="st-group-label">ПОИСК</div>
+            <div class="st-card">
+              <label class="toggle-row">
+                <span>Автопереход во внешний поиск при блоке DDG</span>
+                <input type="checkbox" id="chk-auto-fallback">
+              </label>
+            </div>
+          </div>
 
-    <!-- Область для дочернего WebView2 (Этап 2) со скелетоном загрузки -->
-    <section class="web-shell" id="web-shell" aria-label="Загрузка страницы">
-      <div class="skeleton-stack web-skeleton" id="web-skeleton">
-        <div class="skeleton-line w-35"></div>
-        <div class="skeleton-line w-90"></div>
-        <div class="skeleton-line w-80"></div>
-        <div class="skeleton-line w-70"></div>
+          <!-- Защита и DPI -->
+          <div class="st-panel" data-st-panel="shield" hidden>
+            <div class="st-group-label">РЕКЛАМА И КУКИ</div>
+            <div class="st-card">
+              <p class="popover-note">Основные переключатели защиты, пресетов куки, белого списка и параметров Omoikane доступны также по кнопке щита в верхней панели.</p>
+            </div>
+          </div>
+
+          <!-- Память и вкладки -->
+          <div class="st-panel" data-st-panel="memory" hidden>
+            <div class="st-group-label">РАСКЛАДКА</div>
+            <div class="st-card">
+              <label class="toggle-row">
+                <span>Вертикальные вкладки слева</span>
+                <input type="checkbox" id="chk-vertical-tabs">
+              </label>
+            </div>
+
+            <div class="st-group-label">СОН ВКЛАДОК</div>
+            <div class="st-card">
+              <label class="field-row">
+                <span>Сон вкладок (мин)</span>
+                <input id="inp-sleep-idle" class="text-input num-input" type="number" min="1" max="120" value="5">
+              </label>
+              <label class="field-row">
+                <span>При нехватке ОЗУ (мин)</span>
+                <input id="inp-sleep-low-ram" class="text-input num-input" type="number" min="1" max="60" value="1">
+              </label>
+              <button type="button" class="flat-btn" id="btn-save-sleep">Сохранить политику сна</button>
+              <div class="field-row">
+                <input id="inp-sleep-domain" class="text-input" type="text" placeholder="Домен-исключение сна">
+                <button type="button" class="flat-btn" id="btn-add-sleep-domain">Добавить</button>
+              </div>
+              <div class="mini-list" id="sleep-whitelist"></div>
+            </div>
+          </div>
+
+          <!-- Данные -->
+          <div class="st-panel" data-st-panel="data" hidden>
+            <div class="st-group-label">ЗАКЛАДКИ</div>
+            <div class="st-card">
+              <div class="mini-list" id="bookmarks-list"></div>
+            </div>
+
+            <div class="st-group-label">ИСТОРИЯ</div>
+            <div class="st-card">
+              <div class="popover-head">
+                <span class="st-row-s">Последние посещения</span>
+                <button type="button" class="flat-btn" id="btn-clear-history">Очистить</button>
+              </div>
+              <div class="mini-list" id="history-list"></div>
+            </div>
+
+            <div class="st-group-label">ЗАГРУЗКИ</div>
+            <div class="st-card">
+              <div class="mini-list" id="downloads-list"></div>
+            </div>
+
+            <p class="popover-note">Политика данных: всё хранится локально на вашем устройстве. Телеметрии, аккаунтов и облачной синхронизации нет; запросы идут напрямую к выбранным сервисам.</p>
+          </div>
+        </div>
       </div>
-      <p class="card-muted" id="web-url-label"></p>
     </section>
   </main>
 
@@ -326,107 +504,18 @@
     <p class="popover-note">Omoikane не требует прав администратора, не меняет системный прокси Windows и не заменяет VPN.</p>
   </div>
 
-  <!-- Боковая панель настроек -->
-  <aside class="settings-drawer" id="settings-drawer" role="dialog" aria-label="Настройки браузера" hidden>
-    <div class="popover-head">
-      <span class="popover-title">Настройки</span>
-      <button type="button" class="flat-btn" id="btn-close-settings">Закрыть</button>
-    </div>
-
-    <div class="settings-section">
-      <p class="section-label">ИИ-панель (BYOK)</p>
-      <label class="field-col">
-        <span>Base URL</span>
-        <input id="inp-ai-base-url" class="text-input" type="url" placeholder="https://api.openai.com/v1">
-      </label>
-      <label class="field-col">
-        <span>Model ID</span>
-        <input id="inp-ai-model-id" class="text-input" type="text" placeholder="Укажите модель">
-      </label>
-      <label class="toggle-row">
-        <span>Передавать сниппеты поиска в контекст</span>
-        <input type="checkbox" id="chk-ai-snippets" checked>
-      </label>
-      <button type="button" class="apple-btn apple-btn-compact" id="btn-save-ai">Сохранить настройки ИИ</button>
-      <label class="field-col">
-        <span>API-ключ (только Windows Credential Manager)</span>
-        <input id="inp-ai-api-key" class="text-input" type="password" placeholder="Введите новый ключ" autocomplete="off">
-      </label>
-      <div class="fallback-actions">
-        <button type="button" class="flat-btn" id="btn-save-api-key">Сохранить ключ</button>
-        <button type="button" class="flat-btn" id="btn-delete-api-key">Удалить ключ</button>
-      </div>
-      <p class="popover-note" id="ai-key-status">Статус ключа: не задан.</p>
-    </div>
-
-    <div class="popover-divider"></div>
-
-    <div class="settings-section">
-      <p class="section-label">Память и поиск</p>
-      <label class="field-row">
-        <span>Сон вкладок (мин)</span>
-        <input id="inp-sleep-idle" class="text-input num-input" type="number" min="1" max="120" value="5">
-      </label>
-      <label class="field-row">
-        <span>При нехватке ОЗУ (мин)</span>
-        <input id="inp-sleep-low-ram" class="text-input num-input" type="number" min="1" max="60" value="1">
-      </label>
-      <button type="button" class="flat-btn" id="btn-save-sleep">Сохранить политику сна</button>
-      <div class="field-row">
-        <input id="inp-sleep-domain" class="text-input" type="text" placeholder="Домен-исключение сна (например, music.yandex.ru)">
-        <button type="button" class="flat-btn" id="btn-add-sleep-domain">Добавить</button>
-      </div>
-      <div class="mini-list" id="sleep-whitelist"></div>
-      <label class="toggle-row">
-        <span>Автопереход во внешний поиск при блоке DDG</span>
-        <input type="checkbox" id="chk-auto-fallback">
-      </label>
-      <label class="toggle-row">
-        <span>Вертикальные вкладки слева</span>
-        <input type="checkbox" id="chk-vertical-tabs">
-      </label>
-    </div>
-
-    <div class="popover-divider"></div>
-
-    <div class="settings-section">
-      <p class="section-label">Закладки</p>
-      <div class="mini-list" id="bookmarks-list"></div>
-    </div>
-
-    <div class="popover-divider"></div>
-
-    <div class="settings-section">
-      <div class="popover-head">
-        <p class="section-label">История</p>
-        <button type="button" class="flat-btn" id="btn-clear-history">Очистить</button>
-      </div>
-      <div class="mini-list" id="history-list"></div>
-    </div>
-
-    <div class="popover-divider"></div>
-
-    <div class="settings-section">
-      <p class="section-label">Загрузки</p>
-      <div class="mini-list" id="downloads-list"></div>
-    </div>
-
-    <div class="popover-divider"></div>
-
-    <p class="popover-note">Политика данных: всё хранится локально на вашем устройстве. Телеметрии, аккаунтов и облачной синхронизации нет; запросы идут напрямую к выбранным сервисам.</p>
-  </aside>
-
   <div class="notice-bar" id="notice-bar" role="status" aria-live="polite" hidden></div>
+</div>
 
-  <script type="module">
-    import init from "./ui_wasm.js";
-    init().catch((err) => {
-      const bar = document.getElementById("notice-bar");
-      if (bar) {
-        bar.hidden = false;
-        bar.textContent = "WASM-интерфейс не загружен. Соберите crates/ui-wasm в каталог ui/. " + err;
-      }
-    });
-  </script>
+<script type="module">
+  import init from "./ui_wasm.js";
+  init().catch((err) => {
+    const bar = document.getElementById("notice-bar");
+    if (bar) {
+      bar.hidden = false;
+      bar.textContent = "WASM-интерфейс не загружен. Соберите crates/ui-wasm в каталог ui/. " + err;
+    }
+  });
+</script>
 </body>
 </html>
