@@ -1,0 +1,62 @@
+name: Build and Release expa
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ "v*" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Install wasm-bindgen-cli 0.2.130
+        shell: pwsh
+        run: cargo install wasm-bindgen-cli --version 0.2.130 --locked
+
+      - name: Build ui-wasm
+        shell: pwsh
+        run: |
+          cargo build -p ui-wasm --target wasm32-unknown-unknown --release
+          wasm-bindgen target\wasm32-unknown-unknown\release\ui_wasm.wasm --out-dir ui --target web --no-typescript
+
+      - name: Run unit tests
+        shell: pwsh
+        run: cargo test -p expa
+
+      - name: Build expa release
+        shell: pwsh
+        run: cargo build -p expa --release
+
+      - name: Package release archive
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist\ui | Out-Null
+          Copy-Item target\release\expa.exe dist\expa.exe
+          Copy-Item ui\index.html, ui\theme.css, ui\ui_wasm.js, ui\ui_wasm_bg.wasm dist\ui\
+          Copy-Item LICENSE, NOTICE, README.md dist\
+          Compress-Archive -Path dist\* -DestinationPath expa-windows-x64.zip -Force
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: expa-windows-x64
+          path: expa-windows-x64.zip
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: expa-windows-x64.zip
