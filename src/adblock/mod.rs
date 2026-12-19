@@ -109,6 +109,10 @@ impl AdblockService {
         &self.cache_dir
     }
 
+    pub fn has_cached_lists(&self) -> bool {
+        self.cache_dir.join("ruadlist+easylist.txt").is_file()
+    }
+
     pub fn update_flags(
         &self,
         enabled: bool,

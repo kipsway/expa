@@ -37,6 +37,7 @@ pub enum ViewMode {
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum ClientCommand {
     UiReady,
+    UiBootError { message: String },
     SubmitInput { text: String },
     SelectSearchTab { tab: SearchTab },
     SetSplitRatio { ratio: f32 },

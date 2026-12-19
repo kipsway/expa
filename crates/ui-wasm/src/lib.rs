@@ -1680,10 +1680,55 @@ pub fn start() {
         });
     }
 
-    bind_resizer(&doc, &window, state);
+    bind_resizer(&doc, &window, state.clone());
     bind_swipe_segment(&doc);
     bind_settings_ui(&doc, &window);
     update_clock(&doc);
+
+    // Обновление часов каждые 30 секунд.
+    {
+        let doc_clock = doc.clone();
+        let cb = Closure::<dyn FnMut()>::new(move || {
+            update_clock(&doc_clock);
+        });
+        let _ = window.set_interval_with_callback_and_timeout_and_arguments_0(
+            cb.as_ref().unchecked_ref(),
+            30_000,
+        );
+        cb.forget();
+    }
+
+    // Закрытие уведомления по клику.
+    {
+        let doc_n = doc.clone();
+        on_click(&doc, "notice-bar", move || {
+            set_hidden(&doc_n, "notice-bar", true);
+        });
+    }
+
+    // Кнопки раздела "Защита и DPI" внутри настроек.
+    {
+        let win_c = window.clone();
+        on_click(&doc, "btn-st-refresh-filters", move || {
+            post_ipc(&win_c, json!({ "type": "refresh_filters" }));
+        });
+    }
+    {
+        let doc_c = doc.clone();
+        let win_c = window.clone();
+        let st_rc = state;
+        on_click(&doc, "btn-st-open-shield", move || {
+            {
+                let mut st = st_rc.borrow_mut();
+                st.settings_open = false;
+                st.shield_open = true;
+            }
+            set_hidden(&doc_c, "settings-drawer", true);
+            set_hidden(&doc_c, "shield-popover", false);
+            post_ipc(&win_c, json!({ "type": "toggle_settings", "open": false }));
+            post_ipc(&win_c, json!({ "type": "toggle_shield_popover", "open": true }));
+        });
+    }
 
     // Синхронизируем дубль переключателя темного режима в настройках.
     {

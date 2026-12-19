@@ -369,9 +369,22 @@
 
           <!-- Защита и DPI -->
           <div class="st-panel" data-st-panel="shield" hidden>
-            <div class="st-group-label">РЕКЛАМА И КУКИ</div>
+            <div class="st-group-label">РЕКЛАМА, КУКИ И OMOIKANE</div>
             <div class="st-card">
-              <p class="popover-note">Основные переключатели защиты, пресетов куки, белого списка и параметров Omoikane доступны также по кнопке щита в верхней панели.</p>
+              <div class="st-row">
+                <div>
+                  <div class="st-row-t">Списки фильтров</div>
+                  <div class="st-row-s">RU AdList + EasyList, EasyPrivacy, Fanboy Annoyance, uBO</div>
+                </div>
+                <button type="button" class="flat-btn" id="btn-st-refresh-filters">Обновить</button>
+              </div>
+              <div class="st-row">
+                <div>
+                  <div class="st-row-t">Панель щита и DPI</div>
+                  <div class="st-row-s">Переключатели защиты, пресеты куки, белый список и Omoikane</div>
+                </div>
+                <button type="button" class="apple-btn apple-btn-compact" id="btn-st-open-shield">Открыть щит</button>
+              </div>
             </div>
           </div>
 
@@ -507,15 +520,6 @@
   <div class="notice-bar" id="notice-bar" role="status" aria-live="polite" hidden></div>
 </div>
 
-<script type="module">
-  import init from "./ui_wasm.js";
-  init().catch((err) => {
-    const bar = document.getElementById("notice-bar");
-    if (bar) {
-      bar.hidden = false;
-      bar.textContent = "WASM-интерфейс не загружен. Соберите crates/ui-wasm в каталог ui/. " + err;
-    }
-  });
-</script>
+<script type="module" src="./boot.js"></script>
 </body>
 </html>

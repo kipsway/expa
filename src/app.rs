@@ -570,6 +570,13 @@ impl AppState {
                 }
                 res.events.push(self.sync_event());
             }
+            ClientCommand::UiBootError { message } => {
+                eprintln!("UI boot error: {message}");
+                res.events.push(ServerEvent::Notice {
+                    level: "warn".to_string(),
+                    message: format!("Ошибка запуска интерфейса: {message}"),
+                });
+            }
             ClientCommand::SubmitInput { text } => match parse_address_input(&text) {
                 AddressInput::Empty => {
                     self.view_mode = ViewMode::Start;

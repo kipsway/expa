@@ -27,14 +27,18 @@ use wry::{Rect, WebViewBuilder};
 const WINDOW_TITLE: &str = "expa";
 
 fn main() {
+    install_panic_hook();
+
     let after_restart = std::env::args().any(|a| a == "--after-restart");
     let _instance_guard = match acquire_single_instance(after_restart) {
         Some(guard) => guard,
         None => {
+            log_line("Second instance launched: focusing existing window and exiting.");
             focus_existing_window();
             return;
         }
     };
+    log_line("expa starting...");
 
     if let Err(err) = ai::init_keyring() {
         eprintln!("Ошибка инициализации хранилища ключей: {err}");
@@ -116,6 +120,19 @@ fn main() {
         });
     }
 
+    // При первом запуске автоматически скачиваем списки фильтров adblock,
+    // чтобы защита работала сразу без ручного нажатия кнопки.
+    if state.settings.adblock_enabled && !adblock.has_cached_lists() {
+        let cache_dir = adblock.cache_dir().to_path_buf();
+        let cookie_blocking = state.settings.cookie_blocking_enabled;
+        let preset = state.settings.cookie_preset;
+        let ab_proxy = proxy.clone();
+        runtime.spawn(async move {
+            let res = adblock::download_filter_lists(cache_dir, cookie_blocking, preset).await;
+            let _ = ab_proxy.send_event(AppEvent::FiltersRefreshed(res));
+        });
+    }
+
     let mut tab_views = TabWebViewHost::new();
 
     event_loop.run(move |event, _, control_flow| {
@@ -155,7 +172,14 @@ fn main() {
             Event::UserEvent(user_event) => {
                 let result: DispatchResult = match user_event {
                     AppEvent::IpcRaw(raw) => match parse_client_command(&raw) {
-                        Ok(cmd) => state.handle_command(cmd),
+                        Ok(cmd) => {
+                            if matches!(cmd, ipc::ClientCommand::UiReady) {
+                                log_line("UI ready: WASM loaded and connected over IPC.");
+                            } else if let ipc::ClientCommand::UiBootError { ref message } = cmd {
+                                log_line(&format!("UI boot error: {message}"));
+                            }
+                            state.handle_command(cmd)
+                        }
                         Err(err) => {
                             let mut r = DispatchResult::default();
                             r.events.push(ServerEvent::Notice {
@@ -444,3 +468,45 @@ fn acquire_single_instance(_wait_for_release: bool) -> Option<SingleInstanceGuar
 
 #[cfg(not(target_os = "windows"))]
 fn focus_existing_window() {}
+
+fn log_line(msg: &str) {
+    let dir = std::env::var_os("LOCALAPPDATA")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from("."))
+        .join("expa");
+    let _ = std::fs::create_dir_all(&dir);
+    let path = dir.join("expa.log");
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)
+    {
+        use std::io::Write;
+        let ts = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        let _ = writeln!(f, "[{ts}] {msg}");
+    }
+}
+
+fn install_panic_hook() {
+    std::panic::set_hook(Box::new(|info| {
+        let msg = format!("PANIC: {info}");
+        log_line(&msg);
+        #[cfg(target_os = "windows")]
+        {
+            use windows_sys::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR, MB_OK};
+            let title: Vec<u16> = "expa - ошибка\0".encode_utf16().collect();
+            let body: Vec<u16> = format!("{msg}\0").encode_utf16().collect();
+            unsafe {
+                MessageBoxW(
+                    std::ptr::null_mut(),
+                    body.as_ptr(),
+                    title.as_ptr(),
+                    MB_OK | MB_ICONERROR,
+                );
+            }
+        }
+    }));
+}
