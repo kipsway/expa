@@ -383,12 +383,13 @@ impl AppState {
 
     pub fn handle_tab_load_started(&mut self, tab_id: TabId, url: String) -> DispatchResult {
         let mut res = DispatchResult::default();
+        let active_id = self.tabs.active_id();
         if let Some(tab) = self.tabs.get_mut(tab_id) {
             tab.loading = true;
             if !url.is_empty() {
                 tab.url = url.clone();
             }
-            if self.tabs.active_id() == Some(tab_id) {
+            if active_id == Some(tab_id) {
                 self.active_url = tab.url.clone();
                 self.page_loading = true;
             }
@@ -399,13 +400,14 @@ impl AppState {
 
     pub fn handle_tab_load_finished(&mut self, tab_id: TabId, url: String) -> DispatchResult {
         let mut res = DispatchResult::default();
+        let active_id = self.tabs.active_id();
         let mut record = None;
         if let Some(tab) = self.tabs.get_mut(tab_id) {
             tab.loading = false;
             if !url.is_empty() {
                 tab.url = url;
             }
-            if self.tabs.active_id() == Some(tab_id) {
+            if active_id == Some(tab_id) {
                 self.active_url = tab.url.clone();
                 self.page_loading = false;
             }

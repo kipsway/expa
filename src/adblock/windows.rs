@@ -23,7 +23,8 @@ unsafe fn take_pwstr(ptr: windows_core::PWSTR) -> String {
 #[cfg(target_os = "windows")]
 pub fn attach_webview2_hooks(webview: &WebView, adblock: AdblockService) {
     use webview2_com::Microsoft::Web::WebView2::Win32::{
-        ICoreWebView2Frame3, ICoreWebView2_4, COREWEBVIEW2_PERMISSION_KIND_NOTIFICATIONS,
+        ICoreWebView2Frame3, ICoreWebView2PermissionRequestedEventArgs2, ICoreWebView2_2,
+        ICoreWebView2_4, COREWEBVIEW2_PERMISSION_KIND_NOTIFICATIONS,
         COREWEBVIEW2_PERMISSION_STATE_DENY, COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL,
     };
     use webview2_com::{
@@ -68,11 +69,13 @@ pub fn attach_webview2_hooks(webview: &WebView, adblock: AdblockService) {
 
         let decision = ab_for_req.check_request(&target_url, &source_url, "other");
         if decision.block {
-            if let Ok(env) = unsafe { core_wv.Environment() } {
-                if let Ok(resp) =
-                    unsafe { env.CreateWebResourceResponse(None, 204, w!("No Content"), w!("")) }
-                {
-                    let _ = unsafe { event_args.SetResponse(&resp) };
+            if let Ok(core2) = core_wv.cast::<ICoreWebView2_2>() {
+                if let Ok(env) = unsafe { core2.Environment() } {
+                    if let Ok(resp) = unsafe {
+                        env.CreateWebResourceResponse(None, 204, w!("No Content"), w!(""))
+                    } {
+                        let _ = unsafe { event_args.SetResponse(&resp) };
+                    }
                 }
             }
         }
@@ -95,7 +98,11 @@ pub fn attach_webview2_hooks(webview: &WebView, adblock: AdblockService) {
         {
             unsafe {
                 let _ = event_args.SetState(COREWEBVIEW2_PERMISSION_STATE_DENY);
-                let _ = event_args.SetHandled(true);
+            }
+            if let Ok(args2) = event_args.cast::<ICoreWebView2PermissionRequestedEventArgs2>() {
+                unsafe {
+                    let _ = args2.SetHandled(true);
+                }
             }
         }
         Ok(())

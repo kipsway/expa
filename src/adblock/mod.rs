@@ -9,9 +9,10 @@ use adblock::engine::Engine;
 use adblock::lists::{FilterSet, ParseOptions};
 use adblock::request::Request as AdblockRequest;
 use reqwest::Client;
+use std::cell::RefCell;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, RwLock};
+use std::rc::Rc;
 use std::time::Duration;
 
 /// Встраиваемый косметический скрипт для всех дочерних WebView.
@@ -61,21 +62,24 @@ const COOKIE_MINIMAL_LISTS: &[(&str, &str)] = &[
 #[derive(Debug, Clone)]
 pub struct NetworkDecision {
     pub block: bool,
+    #[allow(dead_code)]
     pub redirect_data_url: Option<String>,
+    #[allow(dead_code)]
     pub csp: Option<String>,
 }
 
-/// Внутреннее состояние движка `adblock = "0.13.6"`.
-pub struct AdblockInner {
+/// Внутреннее состояние движка `adblock = "0.13.x"`.
+/// Живет на главном STA-потоке UI/WebView2 (совпадает с моделью потоков COM).
+struct AdblockInner {
     engine: Engine,
     enabled: bool,
     whitelist: Vec<String>,
 }
 
-/// Потокобезопасная обертка над движком фильтрации.
+/// Легко клонируемая обертка над движком фильтрации для главного потока.
 #[derive(Clone)]
 pub struct AdblockService {
-    inner: Arc<RwLock<AdblockInner>>,
+    inner: Rc<RefCell<AdblockInner>>,
     cache_dir: PathBuf,
 }
 
@@ -92,7 +96,7 @@ impl AdblockService {
         let engine = build_engine_from_cache(&cache_dir, cookie_blocking, preset);
 
         Self {
-            inner: Arc::new(RwLock::new(AdblockInner {
+            inner: Rc::new(RefCell::new(AdblockInner {
                 engine,
                 enabled,
                 whitelist,
@@ -113,21 +117,14 @@ impl AdblockService {
         whitelist: Vec<String>,
     ) {
         let rebuilt = build_engine_from_cache(&self.cache_dir, cookie_blocking, preset);
-        if let Ok(mut guard) = self.inner.write() {
-            guard.engine = rebuilt;
-            guard.enabled = enabled;
-            guard.whitelist = whitelist;
-        }
+        let mut guard = self.inner.borrow_mut();
+        guard.engine = rebuilt;
+        guard.enabled = enabled;
+        guard.whitelist = whitelist;
     }
 
     pub fn check_request(&self, url: &str, source_url: &str, request_type: &str) -> NetworkDecision {
-        let Ok(guard) = self.inner.read() else {
-            return NetworkDecision {
-                block: false,
-                redirect_data_url: None,
-                csp: None,
-            };
-        };
+        let guard = self.inner.borrow();
 
         if !guard.enabled || domain_in_whitelist(source_url, &guard.whitelist) {
             return NetworkDecision {
@@ -137,7 +134,7 @@ impl AdblockService {
             };
         }
 
-        let Ok(req) = AdblockRequest::new(url, source_url, request_type) else {
+        let Ok(req) = AdblockRequest::new(url, source_url, request_type, "") else {
             return NetworkDecision {
                 block: false,
                 redirect_data_url: None,
@@ -153,7 +150,7 @@ impl AdblockService {
         };
 
         NetworkDecision {
-            block: result.matched && result.redirect.is_none(),
+            block: result.should_block() && result.redirect.is_none(),
             redirect_data_url: result.redirect,
             csp,
         }
@@ -161,9 +158,7 @@ impl AdblockService {
 
     /// Возвращает CSS-правила скрытия + `:style(...)` и безопасный скриптлет для URL.
     pub fn cosmetic_css_and_script(&self, url: &str) -> (String, String) {
-        let Ok(guard) = self.inner.read() else {
-            return (String::new(), String::new());
-        };
+        let guard = self.inner.borrow();
         if !guard.enabled || domain_in_whitelist(url, &guard.whitelist) {
             return (String::new(), String::new());
         }
@@ -187,82 +182,68 @@ impl AdblockService {
 
     /// Дополнительные CSS-правила для динамически появившихся классов и id (`MutationObserver`).
     pub fn hidden_class_id_css(&self, url: &str, classes: &[String], ids: &[String]) -> String {
-        let Ok(guard) = self.inner.read() else {
-            return String::new();
-        };
+        let guard = self.inner.borrow();
         if !guard.enabled || domain_in_whitelist(url, &guard.whitelist) {
             return String::new();
         }
         let res = guard.engine.url_cosmetic_resources(url);
-        let selectors = guard.engine.hidden_class_id_selectors(
-            classes,
-            ids,
-            &res.exceptions,
-        );
+        let selectors = guard
+            .engine
+            .hidden_class_id_selectors(classes, ids, &res.exceptions);
         if selectors.is_empty() {
             String::new()
         } else {
             format!("{} {{ display: none !important; }}", selectors.join(","))
         }
     }
+}
 
-    /// Обновляет локальные кэши выбранных списков фильтров и пересобирает движок.
-    pub async fn refresh_filters(
-        &self,
-        enabled: bool,
-        cookie_blocking: bool,
-        preset: CookiePreset,
-        whitelist: Vec<String>,
-    ) -> Result<usize, String> {
-        let client = Client::builder()
-            .timeout(Duration::from_secs(20))
-            .build()
-            .map_err(|err| format!("Ошибка HTTP-клиента: {err}"))?;
+/// Скачивает выбранные списки фильтров в локальный кэш (Send-безопасно для Tokio).
+pub async fn download_filter_lists(
+    cache_dir: PathBuf,
+    cookie_blocking: bool,
+    preset: CookiePreset,
+) -> Result<usize, String> {
+    let client = Client::builder()
+        .timeout(Duration::from_secs(20))
+        .build()
+        .map_err(|err| format!("Ошибка HTTP-клиента: {err}"))?;
 
-        let mut lists = Vec::new();
-        lists.extend_from_slice(BASE_LISTS);
-        if cookie_blocking {
-            match preset {
-                CookiePreset::Full => lists.extend_from_slice(COOKIE_FULL_LISTS),
-                CookiePreset::Minimal => lists.extend_from_slice(COOKIE_MINIMAL_LISTS),
-            }
+    let mut lists: Vec<(&str, &str)> = Vec::new();
+    lists.extend_from_slice(BASE_LISTS);
+    if cookie_blocking {
+        match preset {
+            CookiePreset::Full => lists.extend_from_slice(COOKIE_FULL_LISTS),
+            CookiePreset::Minimal => lists.extend_from_slice(COOKIE_MINIMAL_LISTS),
         }
+    }
 
-        let mut updated = 0usize;
-        for (file_name, url) in lists {
-            if let Ok(resp) = client.get(*url).send().await {
-                if resp.status().is_success() {
-                    if let Ok(text) = resp.text().await {
-                        if write_cache_file(&self.cache_dir.join(file_name), text.as_bytes()).is_ok()
-                        {
-                            updated += 1;
-                        }
+    let mut updated = 0usize;
+    for (file_name, url) in lists {
+        if let Ok(resp) = client.get(url).send().await {
+            if resp.status().is_success() {
+                if let Ok(text) = resp.text().await {
+                    if write_cache_file(&cache_dir.join(file_name), text.as_bytes()).is_ok() {
+                        updated += 1;
                     }
                 }
             }
         }
+    }
 
-        // Обновляем локальный кэш ресурсов brave/adblock-resources.
-        if let Ok(resp) = client.get(resources::RESOURCES_METADATA_URL).send().await {
-            if resp.status().is_success() {
-                if let Ok(bytes) = resp.bytes().await {
-                    let _ = resources::save_cached_resources(&self.cache_dir, &bytes);
-                }
+    // Обновляем локальный кэш ресурсов brave/adblock-resources.
+    if let Ok(resp) = client.get(resources::RESOURCES_METADATA_URL).send().await {
+        if resp.status().is_success() {
+            if let Ok(bytes) = resp.bytes().await {
+                let _ = resources::save_cached_resources(&cache_dir, &bytes);
             }
         }
+    }
 
-        let rebuilt = build_engine_from_cache(&self.cache_dir, cookie_blocking, preset);
-        if let Ok(mut guard) = self.inner.write() {
-            guard.engine = rebuilt;
-            guard.enabled = enabled;
-            guard.whitelist = whitelist;
-        }
-
-        if updated == 0 {
-            Err("Не удалось скачать ни одного списка фильтров. Проверьте сеть.".to_string())
-        } else {
-            Ok(updated)
-        }
+    if updated == 0 {
+        Err("Не удалось скачать ни одного списка фильтров. Проверьте сеть.".to_string())
+    } else {
+        Ok(updated)
     }
 }
 
@@ -285,12 +266,11 @@ fn build_engine_from_cache(
     for file_name in files {
         let path = cache_dir.join(file_name);
         if let Ok(content) = fs::read_to_string(&path) {
-            // Пропускаем пустые строки и комментарии; невалидные вложенные селекторы парсер пропускает сам.
-            filter_set.add_filter_list(&content, parse_opts);
+            filter_set.add_filter_list(content, parse_opts);
         }
     }
 
-    let mut engine = Engine::from_filter_set(filter_set, true);
+    let mut engine = Engine::new_with_filter_set(filter_set);
     let cached_resources = resources::load_cached_resources(cache_dir);
     if !cached_resources.is_empty() {
         engine.use_resources(cached_resources);

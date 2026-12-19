@@ -207,7 +207,17 @@ fn main() {
                         classes,
                         ids,
                     } => state.handle_cosmetic_classes(tab_id, url, classes, ids),
-                    AppEvent::FiltersRefreshed(res) => state.handle_filters_refreshed(res),
+                    AppEvent::FiltersRefreshed(res) => {
+                        if res.is_ok() {
+                            adblock.update_flags(
+                                state.settings.adblock_enabled,
+                                state.settings.cookie_blocking_enabled,
+                                state.settings.cookie_preset,
+                                state.settings.adblock_whitelist.clone(),
+                            );
+                        }
+                        state.handle_filters_refreshed(res)
+                    }
                     AppEvent::SleepTick => state.handle_sleep_tick(),
                 };
 
@@ -232,17 +242,20 @@ fn main() {
                             });
                         }
                         AsyncTask::RefreshFilters {
-                            enabled,
+                            enabled: _,
                             cookie_blocking,
                             preset,
-                            whitelist,
+                            whitelist: _,
                         } => {
-                            let ab = adblock.clone();
+                            let cache_dir = adblock.cache_dir().to_path_buf();
                             let task_proxy = proxy.clone();
                             runtime.spawn(async move {
-                                let res = ab
-                                    .refresh_filters(enabled, cookie_blocking, preset, whitelist)
-                                    .await;
+                                let res = adblock::download_filter_lists(
+                                    cache_dir,
+                                    cookie_blocking,
+                                    preset,
+                                )
+                                .await;
                                 let _ = task_proxy.send_event(AppEvent::FiltersRefreshed(res));
                             });
                         }
@@ -252,10 +265,7 @@ fn main() {
                             preset,
                             whitelist,
                         } => {
-                            let ab = adblock.clone();
-                            runtime.spawn_blocking(move || {
-                                ab.update_flags(enabled, cookie_blocking, preset, whitelist);
-                            });
+                            adblock.update_flags(enabled, cookie_blocking, preset, whitelist);
                         }
                         AsyncTask::ApplyDpi(cfg) => {
                             let mgr = dpi_manager.clone();
